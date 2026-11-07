@@ -49,12 +49,20 @@ function M.with_name(bufnr, name, default, kind, validate, message, callback)
   end
   local tick = vim.api.nvim_buf_get_changedtick(bufnr)
   local provider, opts = vim.ui.input, { prompt = kind .. ': ', default = default }
-  if type(default) == 'string' and default ~= '' then
-    local ok, tools = pcall(require, 'input-tools')
-    if ok and type(tools) == 'table' and type(tools.input) == 'function' then
-      provider = tools.input
-      opts.vim_mode, opts.position = true, 'cursor'
-      opts.default = { { text = default, selected = true } }
+  local ok, tools = pcall(require, 'input-tools')
+  if ok and type(tools) == 'table' and type(tools.input) == 'function' then
+    provider = tools.input
+    opts.vim_mode, opts.position, opts.hints = true, 'cursor', true
+    opts.default = type(default) == 'string' and default ~= '' and { { text = default, selected = true } } or ''
+    opts.history = 'tex.' .. kind:lower()
+    opts.validate = function(value)
+      if not vim.api.nvim_buf_is_loaded(bufnr) or vim.api.nvim_buf_get_changedtick(bufnr) ~= tick then
+        return 'Source changed; cancel and run the operation again'
+      end
+      return validate(value) or message
+    end
+    opts.on_change = function(value, context)
+      context.set_status(default and default ~= '' and value ~= default and (default .. ' → ' .. value) or nil)
     end
   end
   provider(opts, function(value)

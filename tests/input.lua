@@ -20,6 +20,10 @@ edit.with_environment_name(buf, nil, 'equation*', apply)
 eq(opts.default, { { text = 'equation*', selected = true } })
 eq(opts.vim_mode, true)
 eq(opts.position, 'cursor')
+eq(opts.hints, true)
+eq(opts.history, 'tex.environment')
+eq(opts.validate('align'), true)
+assert(type(opts.validate('invalid name')) == 'string')
 answer('align')
 eq(applied, 'align')
 edit.with_command_name(buf, nil, 'textbf', apply)
@@ -39,12 +43,17 @@ edit.with_environment_name(buf, nil, 'equation', apply)
 eq(opts.default, 'equation')
 eq(opts.vim_mode, nil)
 package.loaded['input-tools'] = {
-  input = function()
-    error('empty/programmatic names must not load the optional provider')
+  input = function(options, callback)
+    opts, answer = options, callback
   end,
 }
 edit.with_environment_name(buf, nil, '', apply)
 eq(opts.default, '')
+eq(opts.history, 'tex.environment')
+assert(type(opts.validate('')) == 'string')
+package.loaded['input-tools'].input = function()
+  error('programmatic names skip the provider')
+end
 eq(edit.with_environment_name(buf, 'align', 'equation', apply), true)
 eq(applied, 'align')
 vim.ui.input, package.loaded['input-tools'] = original, previous

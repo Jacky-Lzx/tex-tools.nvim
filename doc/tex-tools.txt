@@ -138,9 +138,11 @@ EDITING COMMANDS                                          *tex-tools-commands*
 Omitted names/shapes prompt. Cancelling or editing the target buffer while a
 prompt is open cancels the operation. Names omit the backslash.
 With optional input-tools.nvim, nonempty default names/shapes start selected
-with the cursor at the front; typing replaces the previous value. Empty surround
-prompts keep the existing input provider. Without input-tools, prompts continue
-through vim.ui.input with string defaults.
+with the cursor at the front; typing replaces the previous value. All name
+prompts, including empty surround prompts, offer mode hints, syntax/source
+validation and history isolated by name kind. Invalid drafts stay open for
+correction. Drafts can preview old-to-new names without editing the source.
+Without input-tools, prompts continue through vim.ui.input with string defaults.
 
 `:TexToolsRenameCommand` [name]                       *:TexToolsRenameCommand*
     Rename one invocation, preserving arguments/options.
