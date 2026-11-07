@@ -161,6 +161,23 @@
         "exe:latexmk"
       ],
       "timeout": 180
+    },
+    {
+      "name": "input",
+      "suite": "unit",
+      "command": [
+        "{nvim}",
+        "--clean",
+        "--headless",
+        "-i",
+        "NONE",
+        "-l",
+        "tests/input.lua"
+      ],
+      "files": [
+        "tests/input.lua"
+      ],
+      "timeout": 90
     }
   ],
   "support": {

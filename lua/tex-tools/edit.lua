@@ -48,7 +48,16 @@ function M.with_name(bufnr, name, default, kind, validate, message, callback)
     return apply(name)
   end
   local tick = vim.api.nvim_buf_get_changedtick(bufnr)
-  vim.ui.input({ prompt = kind .. ': ', default = default }, function(value)
+  local provider, opts = vim.ui.input, { prompt = kind .. ': ', default = default }
+  if type(default) == 'string' and default ~= '' then
+    local ok, tools = pcall(require, 'input-tools')
+    if ok and type(tools) == 'table' and type(tools.input) == 'function' then
+      provider = tools.input
+      opts.vim_mode, opts.position = true, 'cursor'
+      opts.default = { { text = default, selected = true } }
+    end
+  end
+  provider(opts, function(value)
     if not value or value == '' then
       return
     end
