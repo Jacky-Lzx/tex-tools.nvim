@@ -91,7 +91,9 @@ Options and defaults ~
     existing build-on-save toggle applies per buffer. Saves during a build
     coalesce into one follow-up build. Disable the semantic server's own
     onSave setting separately to avoid duplicate compilation.
-    This route compiles the current .tex file. Cancellation and runtime compiler
+    This route passes the current .tex URI to the service; an optional rootUri
+    result identifies the resolved main document for artifact lookup. Cancellation
+    and runtime compiler
     profile switching are unavailable; configure the build client's init_options.
     Project selection and diagnostics still use the semantic server. For latexmk,
     artifact actions query the selected compiler layout after a build. Forward

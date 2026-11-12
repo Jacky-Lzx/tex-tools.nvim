@@ -449,12 +449,19 @@ return function(h)
     resolver.resolve = original_resolve
     assert(resolved, info)
     eq('/private/tmp/output/main.pdf', info.pdf_file)
+    -- A server may resolve a different main document from the requested child.
+    eq(true, tex.build())
+    calls[3].callback(
+      nil,
+      { status = 'success', message = 'done', output = 'root build', rootUri = 'file:///private/tmp/resolved-main.tex' }
+    )
+    eq('file:///private/tmp/resolved-main.tex', require('tex-tools.build').state(human).uri)
     eq('/private/tmp/aux/main.log', info.log_file)
     eq('latex_lsp_human', info.artifact_source)
     local opened, output_buffer = tex.build_output()
     eq(true, opened)
     assert(vim.wait(1000, function()
-      return vim.api.nvim_buf_get_lines(output_buffer, 0, -1, false)[1] == 'latest output'
+      return vim.api.nvim_buf_get_lines(output_buffer, 0, -1, false)[1] == 'root build'
     end, 10))
     vim.api.nvim_set_current_buf(bufnr)
     adapter.dispose()

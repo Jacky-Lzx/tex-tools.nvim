@@ -71,6 +71,11 @@ function M.build(bufnr, automatic)
     if current_epoch ~= epoch then
       return
     end
+    -- Root discovery belongs to the build server; retain its resolved target
+    -- so artifact queries work when the request originated from a child file.
+    if result and type(result.rootUri) == 'string' then
+      state.uri = result.rootUri
+    end
     local success = not error and result and result.status == 'success'
     local message = error and error.message or (result and result.message) or 'Build returned no result'
     manager.finish(client, generation, success and 0 or 1, not success and message or nil)
@@ -106,7 +111,8 @@ function M.project_info(info, bufnr)
     return info
   end
   local state = require('tex-tools.build').state(client)
-  if state.uri ~= vim.uri_from_fname(info.main_file) then
+  local target = state.uri and vim.uri_to_fname(state.uri)
+  if not target or (target ~= info.main_file and vim.uv.fs_realpath(target) ~= vim.uv.fs_realpath(info.main_file)) then
     return info
   end
   local options = ((client.config or {}).init_options or {}).build or {}
