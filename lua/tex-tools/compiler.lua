@@ -45,6 +45,9 @@ function M.snapshot(client)
 end
 
 function M.select(name)
+  if require('tex-tools.config').options.build.lsp then
+    return false, 'Configure the selected build server through its LSP initialization options'
+  end
   vim.validate('name', name, 'string', true)
   local client, err = require('tex-tools.lsp').client()
   if not client then

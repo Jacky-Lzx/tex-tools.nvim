@@ -84,6 +84,18 @@ Options and defaults ~
   `smart_enter`         `false`; list-aware Insert <CR>, requires mappings
   `conceal`             `false`; true or a table, see |tex-tools-conceal|
   `math_environments`   `{}`; extra math environment names, including stars
+  `build.lsp`  `false`; set a client name (e.g. "latex_lsp_human") to route
+    build/status/output and save builds separately from the semantic `lsp`.
+    The client must advertise `latex.build` and return status/message/output.
+    `build.on_save` (default false) enables save builds for this route; the
+    existing build-on-save toggle applies per buffer. Saves during a build
+    coalesce into one follow-up build. Disable the semantic server's own
+    onSave setting separately to avoid duplicate compilation.
+    This route compiles the current .tex file. Cancellation and runtime compiler
+    profile switching are unavailable; configure the build client's init_options.
+    Project selection and diagnostics still use the semantic server. For latexmk,
+    artifact actions query the selected compiler layout after a build. Forward
+    search still uses the semantic server; align its output-directory settings.
   `build.output_lines`  `2000`; positive live-output line limit
   `build.main_file`     `false`; main path relative to the LSP root
   `build.profiles`      `{}`; see |tex-tools-compiler-profiles|

@@ -35,6 +35,13 @@ function M.client(bufnr)
   return client
 end
 
+function M.build_client()
+  if require('tex-tools.config').options.build.lsp then
+    return require('tex-tools.lsp.command_build').client()
+  end
+  return M.client()
+end
+
 function M.execute(client, command, arguments, callback, bufnr)
   local provider = (client.server_capabilities or {}).executeCommandProvider
   if
@@ -67,6 +74,9 @@ for _, method in ipairs({
   'build_on_save',
 }) do
   M[method] = function(...)
+    if method ~= 'forward_search' and require('tex-tools.config').options.build.lsp then
+      return require('tex-tools.lsp.command_build')[method](...)
+    end
     local module = M.backend() == 'texlab' and 'texlab' or 'texquill'
     return require('tex-tools.lsp.' .. module)[method](...)
   end

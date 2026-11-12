@@ -10,6 +10,10 @@ return function(h)
         fn()
       end, debug.traceback)
       vim.lsp.get_clients, vim.notify = get_clients, notify
+      local adapter = package.loaded['tex-tools.lsp.command_build']
+      if adapter then
+        adapter.dispose()
+      end
       config.setup()
       if not ok then
         error(err)
@@ -380,5 +384,80 @@ return function(h)
         return entry.title
       end, tex.outline_entries({ project = true, query = 'child' }).entries)
     )
+  end)
+  check('separate build client preserves semantic routing and coalesces saves', function()
+    config.setup({ lsp = 'texquill', build = { lsp = 'latex_lsp_human', on_save = true } })
+    local semantic, semantic_calls, bufnr = fixture()
+    local calls = {}
+    local human = {
+      id = semantic.id + 100000,
+      name = 'latex_lsp_human',
+      config = {},
+      server_capabilities = { executeCommandProvider = { commands = { 'latex.build' } } },
+    }
+    function human:request(method, params, callback, target)
+      calls[#calls + 1] = { method = method, params = params, callback = callback, target = target }
+      return true, #calls
+    end
+    vim.lsp.get_clients = function(filter)
+      if filter.name == 'latex_lsp_human' then
+        return { human }
+      end
+      if filter.name then
+        return {}
+      end
+      return { semantic }
+    end
+    local adapter = require('tex-tools.lsp.command_build')
+    adapter.setup()
+    eq(semantic, lsp.client())
+    eq(human, lsp.build_client())
+    eq(true, tex.build_on_save_enabled(bufnr))
+    eq(true, tex.build())
+    eq(0, #semantic_calls)
+    eq({ command = 'latex.build', arguments = { vim.uri_from_bufnr(bufnr) } }, calls[1].params)
+    eq('requested', tex.build_status().phase)
+    eq(false, tex.cancel_build())
+    eq(false, tex.clean())
+    eq(false, tex.compiler('xelatex'))
+    vim.api.nvim_exec_autocmds('BufWritePost', { buffer = bufnr })
+    vim.api.nvim_exec_autocmds('BufWritePost', { buffer = bufnr })
+    eq(1, #calls)
+    calls[1].callback(nil, { status = 'success', message = 'done', output = 'compiler output\n' })
+    assert(
+      vim.wait(1000, function()
+        return #calls == 2
+      end, 10),
+      'pending saves did not coalesce'
+    )
+    calls[2].callback(nil, { status = 'success', message = 'done', output = 'latest output\n' })
+    eq('succeeded', tex.build_status().phase)
+    eq({ 'latest output' }, require('tex-tools.build').state(human).output_lines)
+    local ok, enabled = tex.build_on_save(false)
+    eq(true, ok)
+    eq(false, enabled)
+    vim.api.nvim_exec_autocmds('BufWritePost', { buffer = bufnr })
+    eq(2, #calls)
+    eq(0, #semantic_calls)
+    local resolver = require('tex-tools.latexmk')
+    local original_resolve = resolver.resolve
+    resolver.resolve = function(options, cwd, main)
+      eq(vim.api.nvim_buf_get_name(bufnr), main)
+      return { pdf_dir = '/private/tmp/output', aux_dir = '/private/tmp/aux', stem = 'main' }
+    end
+    local resolved, info = pcall(adapter.project_info, { main_file = vim.api.nvim_buf_get_name(bufnr) }, bufnr)
+    resolver.resolve = original_resolve
+    assert(resolved, info)
+    eq('/private/tmp/output/main.pdf', info.pdf_file)
+    eq('/private/tmp/aux/main.log', info.log_file)
+    eq('latex_lsp_human', info.artifact_source)
+    local opened, output_buffer = tex.build_output()
+    eq(true, opened)
+    assert(vim.wait(1000, function()
+      return vim.api.nvim_buf_get_lines(output_buffer, 0, -1, false)[1] == 'latest output'
+    end, 10))
+    vim.api.nvim_set_current_buf(bufnr)
+    adapter.dispose()
+    vim.b[bufnr].tex_tools_build_on_save = nil
   end)
 end

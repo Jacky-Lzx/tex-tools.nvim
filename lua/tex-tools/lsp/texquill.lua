@@ -385,7 +385,7 @@ function M.project_info(client, bufnr)
     return type(uri) == 'string' and vim.uri_to_fname(uri) or nil
   end
   local main, pdf, log = path(result.rootUri), path(result.pdfUri), path(result.logUri)
-  return {
+  local info = {
     client_id = client.id,
     root_dir = (client.config or {}).root_dir,
     main_file = main,
@@ -401,6 +401,10 @@ function M.project_info(client, bufnr)
     artifact_source = 'texquill',
     status = result.status,
   }
+  if require('tex-tools.config').options.build.lsp then
+    return require('tex-tools.lsp.command_build').project_info(info, bufnr)
+  end
+  return info
 end
 
 function M.main_file(client, path)

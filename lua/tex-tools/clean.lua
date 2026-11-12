@@ -3,6 +3,12 @@ local M = {}
 local auxiliary = { '.aux', '.out', '.toc', '.lof', '.lot', '.fls', '.nav', '.snm', '.vrb', '.synctex.gz' }
 
 function M.clean(full)
+  if require('tex-tools.config').options.build.lsp then
+    local client = require('tex-tools.lsp').build_client()
+    if client and require('tex-tools.build').active(client) then
+      return false, 'Wait for compilation to finish before cleaning artifacts'
+    end
+  end
   vim.validate('full', full, 'boolean', true)
   if require('tex-tools.lsp').backend() == 'texquill' then
     return require('tex-tools.lsp.texquill').clean(full)

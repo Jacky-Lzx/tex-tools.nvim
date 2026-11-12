@@ -761,7 +761,16 @@ function M.dispose()
   for _, name in ipairs({ 'TexTools', 'TexToolsLsp', 'TexToolsInverseTracking' }) do
     pcall(vim.api.nvim_del_augroup_by_name, name)
   end
-  for _, name in ipairs({ 'formula', 'conceal', 'inverse', 'diagnostics', 'build', 'lsp.texquill', 'mappings' }) do
+  for _, name in ipairs({
+    'formula',
+    'conceal',
+    'inverse',
+    'diagnostics',
+    'build',
+    'lsp.texquill',
+    'lsp.command_build',
+    'mappings',
+  }) do
     local module = package.loaded['tex-tools.' .. name]
     if module and module.dispose then
       module.dispose()
@@ -786,6 +795,9 @@ function M.setup(opts)
     error('tex-tools.nvim requires Neovim 0.11 or newer')
   end
   require('tex-tools.config').setup(opts)
+  if require('tex-tools.config').options.build.lsp or package.loaded['tex-tools.lsp.command_build'] then
+    require('tex-tools.lsp.command_build').setup()
+  end
   -- Reconfigure an existing controller immediately, but leave a cold controller
   -- unloaded until a TeX buffer attaches or a preview API is used.
   if package.loaded['tex-tools.formula'] then
@@ -1006,6 +1018,9 @@ function M.show_build_status()
 end
 -- Read accepted client settings without attaching handlers or querying the server.
 function M.build_on_save_enabled(bufnr)
+  if require('tex-tools.config').options.build.lsp then
+    return require('tex-tools.lsp.command_build').on_save_enabled(bufnr)
+  end
   local lsp = require('tex-tools.lsp')
   local client = lsp.clients(bufnr or vim.api.nvim_get_current_buf())[1]
   if not client then

@@ -44,7 +44,7 @@ function M.append(state, message)
 end
 
 function M.open()
-  local client, err = require('tex-tools.lsp').client()
+  local client, err = require('tex-tools.lsp').build_client()
   if not client then
     return false, err
   end

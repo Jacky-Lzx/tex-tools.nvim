@@ -10,7 +10,7 @@ local defaults = {
   smart_enter = false,
   conceal = false,
   viewer = { method = 'auto', executable = false, args = {}, focus = true },
-  build = { output_lines = 2000, main_file = false, profiles = {} },
+  build = { lsp = false, on_save = false, output_lines = 2000, main_file = false, profiles = {} },
   -- Additional math environments defined by your document class or packages.
   math_environments = {},
   formula_preview = false,
@@ -156,6 +156,11 @@ function M.setup(opts)
   vim.validate('overwrite_mappings', options.overwrite_mappings, 'boolean')
   vim.validate('smart_enter', options.smart_enter, 'boolean')
   vim.validate('build', options.build, 'table')
+  assert(
+    options.build.lsp == false or (type(options.build.lsp) == 'string' and options.build.lsp ~= ''),
+    'build.lsp must be false or a client name'
+  )
+  vim.validate('build.on_save', options.build.on_save, 'boolean')
   vim.validate('build.output_lines', options.build.output_lines, 'number')
   assert(
     options.build.output_lines >= 1 and options.build.output_lines % 1 == 0,
