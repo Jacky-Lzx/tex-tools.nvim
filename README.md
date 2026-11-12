@@ -56,3 +56,11 @@ python3 tests/run.py default
 See [the test workflow](tests/README.md) for dependencies, optional suites and
 retained failure evidence. Local development overrides belong in your package
 manager configuration; public installation uses the repository above.
+
+### Separate SyncTeX server
+
+Set `synctex = { lsp = "latex_lsp_human" }` to send forward and Pagewing inverse
+coordinate queries to that attached client. The client must implement
+`latex.forwardSearch` and `latex.inverseSearch` with root/PDF URIs and locations.
+`lsp` continues to select the semantic/project server; `build.lsp` selects builds.
+The default `synctex.lsp = false` preserves the selected semantic server route.

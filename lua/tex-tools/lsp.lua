@@ -74,6 +74,9 @@ for _, method in ipairs({
   'build_on_save',
 }) do
   M[method] = function(...)
+    if method == 'forward_search' and require('tex-tools.config').options.synctex.lsp then
+      return require('tex-tools.lsp.synctex').forward_search(...)
+    end
     if method ~= 'forward_search' and require('tex-tools.config').options.build.lsp then
       return require('tex-tools.lsp.command_build')[method](...)
     end

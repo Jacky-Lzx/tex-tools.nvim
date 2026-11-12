@@ -25,8 +25,11 @@ function M.unregister()
 end
 
 function M.register_pdf(pdf, client, root_uri, bufnr)
-  if client.name ~= 'texquill' or not vim.api.nvim_buf_is_valid(bufnr) then
-    return false, 'Pagewing needs an attached texquill source buffer'
+  if
+    (client.name ~= 'texquill' and client.name ~= require('tex-tools.config').options.synctex.lsp)
+    or not vim.api.nvim_buf_is_valid(bufnr)
+  then
+    return false, 'Pagewing needs an attached SyncTeX source buffer'
   end
   local server, err = M.register()
   if not server then
@@ -69,7 +72,11 @@ end
 
 function M.search_pdf(file, page, x, y, expected_token)
   if not M.score_pdf(file, expected_token) then
-    return false, 'No active texquill source session owns this PDF'
+    return false, 'No active source session owns this PDF'
+  end
+  local context = pdf_context(file)
+  if context.client.name == require('tex-tools.config').options.synctex.lsp then
+    return require('tex-tools.lsp.synctex').inverse_search(page, x, y, context)
   end
   if require('tex-tools.lsp').backend() ~= 'texquill' then
     return false, 'Pagewing coordinate queries require texquill'

@@ -209,16 +209,16 @@ function M.view()
   return M.start(argv, info.cwd)
 end
 
--- texquill has already run SyncTeX. Consume its page/coordinates directly.
+-- The SyncTeX server has already resolved the PDF coordinates.
 function M.show_location(client, result, position)
   local location = type(result) == 'table' and result.locations and result.locations[1]
   if not location or type(result.pdfUri) ~= 'string' then
-    return false, 'No PDF location returned by texquill'
+    return false, 'No PDF location returned by the SyncTeX server'
   end
   local pdf = vim.uri_to_fname(result.pdfUri)
   local viewer = M.detect(client)
   if viewer.method == 'pagewing' then
-    return require('tex-tools.viewer.pagewing').show(viewer, client, result, location)
+    return require('tex-tools.viewer.pagewing').show(viewer, client, result, location, position)
   end
   if viewer.method == 'skim' then
     return require('tex-tools.viewer.skim').show(viewer, pdf, location, position)
@@ -232,7 +232,7 @@ function M.show_location(client, result, position)
     end
     vim.list_extend(argv, { '--synctex-editor-command', callback.shell_command, '--page', tostring(location.page) })
   else
-    return false, 'Select viewer.method = skim, zathura or pagewing for texquill forward search'
+    return false, 'Select viewer.method = skim, zathura or pagewing for coordinate forward search'
   end
   argv[#argv + 1] = pdf
   return M.start(argv)

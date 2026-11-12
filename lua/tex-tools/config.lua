@@ -4,6 +4,7 @@ local image_defaults = { enabled = true, delay = 100, max_lines = 64, max_bytes 
 
 local defaults = {
   lsp = 'texlab',
+  synctex = { lsp = false },
   auto_preview = true,
   mappings = false,
   overwrite_mappings = false,
@@ -155,6 +156,11 @@ function M.setup(opts)
   vim.validate('mappings', options.mappings, 'boolean')
   vim.validate('overwrite_mappings', options.overwrite_mappings, 'boolean')
   vim.validate('smart_enter', options.smart_enter, 'boolean')
+  vim.validate('synctex', options.synctex, 'table')
+  assert(
+    options.synctex.lsp == false or (type(options.synctex.lsp) == 'string' and options.synctex.lsp ~= ''),
+    'synctex.lsp must be false or a client name'
+  )
   vim.validate('build', options.build, 'table')
   assert(
     options.build.lsp == false or (type(options.build.lsp) == 'string' and options.build.lsp ~= ''),
