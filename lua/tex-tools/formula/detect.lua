@@ -106,6 +106,19 @@ function M.find(bufnr, row, col, options)
   if not formula or formula.node:has_error() then
     return nil, 'No complete formula on the current line'
   end
+  -- Nested math environments such as aligned/split require the surrounding
+  -- math mode. Preview the complete enclosing formula, unlike editing objects
+  -- which deliberately select the nearest environment.
+  while true do
+    local enclosing = structure.math({ bufnr = bufnr, pos = { formula.outer[1], formula.outer[2] } }, 2)
+    if not enclosing then
+      break
+    end
+    formula = enclosing
+  end
+  if formula.node:has_error() then
+    return nil, 'No complete formula on the current line'
+  end
   local range = formula.outer
   if range[3] - range[1] + 1 > options.max_lines then
     return nil, 'Formula exceeds formula_preview.max_lines'

@@ -41,6 +41,38 @@ return function(t)
       eq(nil, tex.formula_at())
     end)
   end
+  for _, nested in ipairs({ 'aligned', 'split', 'gathered', 'alignedat' }) do
+    test('formula preview includes the enclosing display around ' .. nested, function()
+      tex.setup({ mappings = true })
+      local source = table.concat({
+        '\\begin{equation}',
+        '\\begin{' .. nested .. '}' .. (nested == 'alignedat' and '{1}' or ''),
+        (nested == 'gathered' and 'a = b' or 'a &= b') .. ' \\\\',
+        nested == 'gathered' and 'c = d' or 'c &= d',
+        '\\end{' .. nested .. '}',
+        '\\end{equation}',
+      }, '\n')
+      buffer(source)
+      for row = 1, 6 do
+        vim.api.nvim_win_set_cursor(0, { row, 0 })
+        eq(source, assert(tex.formula_at()).source)
+      end
+      local cache = vim.fn.tempname() .. '-nested-formula'
+      local done, failure, image
+      tex.render_formula(assert(tex.formula_at()).source, { cache = cache }, function(err, result)
+        done, failure, image = true, err, result
+      end)
+      await(function()
+        return done
+      end)
+      if image then
+        image.release()
+      end
+      vim.fn.delete(cache, 'rf')
+      assert(not failure, failure)
+      assert(image and image.width > 0 and image.height > 0)
+    end)
+  end
   test('formula preview uses custom math environments', function()
     tex.setup({ mappings = true, math_environments = { 'mymath' } })
     buffer('\\begin{mymath}\na+b\n\\end{mymath}')
