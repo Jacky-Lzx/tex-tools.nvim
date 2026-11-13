@@ -467,4 +467,68 @@ return function(h)
     adapter.dispose()
     vim.b[bufnr].tex_tools_build_on_save = nil
   end)
+  check('server watches coalesce attachment, stop pending starts and never send save builds', function()
+    config.setup({ lsp = 'texquill', build = { lsp = 'latex_lsp_human', watch = true } })
+    local semantic, semantic_calls, bufnr = fixture()
+    local path = vim.api.nvim_buf_get_name(bufnr)
+    vim.fn.writefile({ 'source' }, path)
+    local calls = {}
+    local human = {
+      id = semantic.id + 100000,
+      name = 'latex_lsp_human',
+      attached_buffers = { [bufnr] = true },
+      server_capabilities = {
+        executeCommandProvider = {
+          commands = { 'latex.build', 'latex.watch.start', 'latex.watch.stop' },
+        },
+      },
+      is_stopped = function()
+        return false
+      end,
+    }
+    function human:request(method, params, callback)
+      calls[#calls + 1] = { params = params, callback = callback }
+      return true, #calls
+    end
+    vim.lsp.get_clients = function(filter)
+      if filter.name == 'latex_lsp_human' then
+        return { human }
+      end
+      return { semantic, human }
+    end
+    local adapter = require('tex-tools.lsp.command_build')
+    adapter.setup() -- Includes buffers attached before plugin setup.
+    eq(1, #calls)
+    eq('latex.watch.start', calls[1].params.command)
+    vim.api.nvim_exec_autocmds('BufWritePost', { buffer = bufnr })
+    eq(1, #calls) -- Start request still pending; no explicit save build.
+    eq({ true, false }, { tex.build_on_save(false) })
+    calls[1].callback(nil, { rootUri = 'file:///private/tmp/main.tex', watching = true })
+    eq('latex.watch.stop', calls[2].params.command)
+    eq(false, tex.build_on_save_enabled(bufnr))
+    vim.api.nvim_exec_autocmds('BufWritePost', { buffer = bufnr })
+    eq(2, #calls)
+    eq({ true, true }, { tex.build_on_save(true) })
+    eq('latex.watch.start', calls[3].params.command)
+    calls[3].callback(nil, { rootUri = 'file:///private/tmp/main.tex', watching = true })
+    vim.api.nvim_exec_autocmds('BufWritePost', { buffer = bufnr })
+    eq(3, #calls)
+    eq('file:///private/tmp/main.tex', require('tex-tools.build').state(human).uri)
+    eq(0, #semantic_calls)
+    adapter.dispose()
+    eq('latex.watch.stop', calls[4].params.command)
+    adapter.setup()
+    adapter.setup() -- Reconfiguration while the previous start is still pending.
+    eq(6, #calls)
+    calls[5].callback(nil, { rootUri = 'file:///private/tmp/main.tex', watching = true })
+    eq(6, #calls) -- An old acknowledgement must not stop the new watch.
+    calls[6].callback(nil, { rootUri = 'file:///private/tmp/main.tex', watching = true })
+    adapter.dispose()
+    eq('latex.watch.stop', calls[7].params.command)
+    adapter.setup()
+    adapter.dispose()
+    calls[8].callback(nil, { rootUri = 'file:///private/tmp/main.tex', watching = true })
+    eq('latex.watch.stop', calls[9].params.command)
+    vim.fn.delete(path)
+  end)
 end

@@ -11,7 +11,7 @@ local defaults = {
   smart_enter = false,
   conceal = false,
   viewer = { method = 'auto', executable = false, args = {}, focus = true },
-  build = { lsp = false, on_save = false, output_lines = 2000, main_file = false, profiles = {} },
+  build = { lsp = false, watch = false, on_save = false, output_lines = 2000, main_file = false, profiles = {} },
   -- Additional math environments defined by your document class or packages.
   math_environments = {},
   formula_preview = false,
@@ -166,6 +166,8 @@ function M.setup(opts)
     options.build.lsp == false or (type(options.build.lsp) == 'string' and options.build.lsp ~= ''),
     'build.lsp must be false or a client name'
   )
+  vim.validate('build.watch', options.build.watch, 'boolean')
+  assert(not options.build.watch or options.build.lsp, 'build.watch requires build.lsp')
   vim.validate('build.on_save', options.build.on_save, 'boolean')
   vim.validate('build.output_lines', options.build.output_lines, 'number')
   assert(

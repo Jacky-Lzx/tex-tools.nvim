@@ -17,6 +17,9 @@ function M.client(bufnr)
 end
 
 function M.on_save_enabled(bufnr)
+  if require('tex-tools.config').options.build.watch then
+    return require('tex-tools.lsp.project_watch').enabled(bufnr)
+  end
   bufnr = bufnr or vim.api.nvim_get_current_buf()
   local value = vim.b[bufnr].tex_tools_build_on_save
   if value == nil then
@@ -159,6 +162,9 @@ end
 
 function M.build_on_save(enabled)
   vim.validate('enabled', enabled, 'boolean', true)
+  if require('tex-tools.config').options.build.watch then
+    return require('tex-tools.lsp.project_watch').set(enabled)
+  end
   if enabled == nil then
     enabled = not M.on_save_enabled()
   end
@@ -172,6 +178,9 @@ end
 M.cancel_all_builds = M.cancel_build
 
 function M.dispose()
+  if package.loaded['tex-tools.lsp.project_watch'] then
+    require('tex-tools.lsp.project_watch').dispose()
+  end
   epoch = epoch + 1
   pcall(vim.api.nvim_del_augroup_by_name, 'TexToolsCommandBuild')
   for client in pairs(tracked) do
@@ -185,6 +194,10 @@ end
 function M.setup()
   M.dispose()
   if not M.enabled() then
+    return
+  end
+  if require('tex-tools.config').options.build.watch then
+    require('tex-tools.lsp.project_watch').setup()
     return
   end
   vim.api.nvim_create_autocmd('BufWritePost', {

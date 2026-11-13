@@ -88,7 +88,16 @@ Options and defaults ~
     build/status/output and save builds separately from the semantic `lsp`.
     The client must advertise `latex.build` and return status/message/output.
     `build.on_save` (default false) enables save builds for this route; the
-    existing build-on-save toggle applies per buffer. Saves during a build
+    existing build-on-save toggle applies per buffer.
+    `build.watch` (default false, requires build.lsp) instead enables server-owned
+    project watches when the client advertises latex.watch.start/latex.watch.stop.
+    It starts on saved TeX buffer attachment (or its first save), including already
+    attached buffers. In watch mode no explicit save builds are sent, and the
+    build-on-save toggle controls all watched roots on that build client. Stopping
+    the toggle also stops roots whose start requests are still pending. The server
+    owns dependencies, debouncing and follow-up builds; semantic features remain
+    on the selected semantic client. Setup/dispose releases these watch sessions.
+    Saves during a build
     coalesce into one follow-up build. Disable the semantic server's own
     onSave setting separately to avoid duplicate compilation.
     This route passes the current .tex URI to the service; an optional rootUri
