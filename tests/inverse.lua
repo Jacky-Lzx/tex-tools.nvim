@@ -37,7 +37,7 @@ return function(h)
   local function records()
     return vim.fn.glob(registry .. '/*.json', false, true)
   end
-  local function launch(name, file, root)
+  local function launch(name, file, root, pdf)
     local config = directory .. '/' .. name .. '.json'
     local ready = directory .. '/' .. name .. '.ready'
     local boot = directory .. '/boot.lua'
@@ -55,10 +55,32 @@ vim.api.nvim_set_current_buf(buf)
 vim.bo.filetype = 'tex'
 require('tex-tools').setup({ mappings = false })
 -- Only the integration fixture supplies fake project roots; sockets/RPC are real.
+local sync = {
+  name = 'restart_sync', initialized = true,
+  attached_buffers = {[buf] = true},
+  server_capabilities = {executeCommandProvider = {commands = {'latex.forwardSearch', 'latex.inverseSearch'}}},
+  request = function(self, method, params, callback)
+    assert(method == 'workspace/executeCommand')
+    assert(params.command == 'latex.forwardSearch' or params.command == 'latex.inverseSearch')
+    local result = { rootUri = vim.uri_from_fname(config.file), pdfUri = vim.uri_from_fname(config.pdf) }
+    result.locations = {{uri = vim.uri_from_fname(config.file), range = {
+      start = {line = 1, character = 0}, ['end'] = {line = 1, character = 0}
+    }}}
+    vim.schedule(function() callback(nil, result) end)
+    return true, 1
+  end,
+}
+if config.pdf then
+  require('tex-tools.config').setup({viewer = {method = 'pagewing'}, synctex = {lsp = sync.name}})
+end
 local clients = vim.lsp.get_clients
 vim.lsp.get_clients = function(opts)
+  if config.pdf and opts and opts.name == sync.name then return {sync} end
   if opts and opts.name == 'texlab' then return {{name='texlab', config={root_dir=config.root}}} end
   return clients(opts)
+end
+if config.pdf then
+  vim.api.nvim_exec_autocmds('LspAttach', {buffer = buf, data = {client_id = -1}})
 end
 vim.wait(1000, function() return vim.v.servername ~= '' and vim.fn.filereadable(config.registry .. '/' .. vim.fn.sha256(vim.v.servername .. ':' .. vim.fn.getpid()) .. '.json') == 1 end, 10)
 vim.fn.writefile({ vim.v.servername }, config.ready)
@@ -69,7 +91,7 @@ vim.fn.writefile({ vim.v.servername }, config.ready)
       boot
     )
     vim.fn.writefile(
-      { vim.json.encode({ repo = repo, registry = registry, file = file, root = root, ready = ready }) },
+      { vim.json.encode({ repo = repo, registry = registry, file = file, root = root, pdf = pdf, ready = ready }) },
       config
     )
     local environment = vim.tbl_extend('force', child_env, { TEX_TOOLS_TEST_CONFIG = config })
@@ -155,6 +177,58 @@ vim.fn.writefile({ vim.v.servername }, config.ready)
     assert(vim.uv.fs_symlink(opened, link))
     eq(2, inverse.score(link, record.token).priority)
   end)
+  check('automatic PDF registration coalesces, retries failures and ignores obsolete replies', function()
+    local config = require('tex-tools.config')
+    local previous = vim.deepcopy(config.options)
+    local ok, err = xpcall(function()
+      config.setup({ viewer = { method = 'pagewing' }, synctex = { lsp = 'restart_sync' } })
+      local buf = h.buffer('first\nsecond')
+      local main = file(directory .. '/project/main.tex')
+      local pdf = file(directory .. '/project/main.pdf')
+      vim.api.nvim_buf_set_name(buf, main)
+      local callbacks = {}
+      local client = {
+        name = 'restart_sync',
+        initialized = true,
+        attached_buffers = { [buf] = true },
+        server_capabilities = { executeCommandProvider = { commands = { 'latex.forwardSearch' } } },
+        request = function(_, method, params, callback)
+          eq('workspace/executeCommand', method)
+          eq('latex.forwardSearch', params.command)
+          callbacks[#callbacks + 1] = callback
+          return true, #callbacks
+        end,
+      }
+      vim.lsp.get_clients = function()
+        return { client }
+      end
+      inverse.restore(buf)
+      inverse.restore(buf)
+      eq(1, #callbacks)
+      callbacks[1]({ message = 'PDF not built yet' })
+      inverse.restore(buf)
+      eq(2, #callbacks)
+      local result = { rootUri = vim.uri_from_fname(main), pdfUri = vim.uri_from_fname(pdf) }
+      inverse.unregister()
+      callbacks[2](nil, result) -- a disposed registration must not resurrect itself
+      eq({}, records())
+      inverse.restore(buf)
+      local record = vim.json.decode(table.concat(vim.fn.readfile(records()[1]), '\n'))
+      callbacks[3](nil, result)
+      eq(2, inverse.score_pdf(pdf, record.token).priority)
+      inverse.restore(buf)
+      eq(3, #callbacks)
+      client.attached_buffers[buf] = nil
+      vim.lsp.get_clients = function()
+        return {}
+      end
+      eq(nil, inverse.score_pdf(pdf, record.token))
+    end, debug.traceback)
+    config.setup(previous)
+    if not ok then
+      error(err)
+    end
+  end)
   check('same callback survives editor restart and opens a project child', function()
     local main = file(directory .. '/project/main.tex')
     local child = file(directory .. '/project/child 中文 \' " $().tex')
@@ -176,6 +250,39 @@ vim.fn.writefile({ vim.v.servername }, config.ready)
     assert(first_server ~= second_server)
     eq(0, run_callback(callback, child).code)
     eq({ child, { 2, 0 } }, current(second))
+  end)
+  check('Pagewing position callback reconnects after restart without opening or forwarding PDF', function()
+    local main = file(directory .. '/project/main.tex')
+    local pdf = file(directory .. '/project/output.pdf')
+    local callback = assert(require('tex-tools').inverse_search_command('pagewing'))
+    inverse.unregister()
+    local function click()
+      local argv = vim.deepcopy(callback.argv)
+      argv[1] = vim.fn.exepath('nvim')
+      argv[#argv - 3], argv[#argv - 2], argv[#argv - 1], argv[#argv] = '1', '10', '20', pdf
+      local result
+      vim.system(argv, { text = true, env = child_env, clear_env = true }, function(value)
+        result = value
+      end)
+      assert(vim.wait(7000, function()
+        return result ~= nil
+      end, 10))
+      eq(0, result.code)
+    end
+    local first = launch('pdf-first', main, directory .. '/project', pdf)
+    click()
+    assert(vim.wait(1000, function()
+      return current(first)[2][1] == 2
+    end, 10))
+    vim.rpcnotify(first, 'nvim_command', 'qa!')
+    assert(vim.wait(3000, function()
+      return #records() == 0
+    end, 10))
+    local second = launch('pdf-second', main, directory .. '/project', pdf)
+    click()
+    assert(vim.wait(1000, function()
+      return current(second)[2][1] == 2
+    end, 10))
   end)
   check('routes to the owning instance, skips dead records and refuses unrelated files', function()
     local a, b = file(directory .. '/a/main.tex'), file(directory .. '/b/main.tex')

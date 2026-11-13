@@ -820,7 +820,7 @@ function M.setup(opts)
   end
   generation = generation + 1
   local inverse_group = vim.api.nvim_create_augroup('TexToolsInverseTracking', { clear = true })
-  vim.api.nvim_create_autocmd({ 'BufEnter', 'BufFilePost', 'FocusGained' }, {
+  vim.api.nvim_create_autocmd({ 'BufEnter', 'BufFilePost', 'FocusGained', 'LspAttach', 'BufWritePost' }, {
     group = inverse_group,
     callback = function(event)
       local bufnr = event.buf
