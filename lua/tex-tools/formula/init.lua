@@ -156,6 +156,9 @@ local function compile(captured)
         end
       end,
     })
+    if captured.kind ~= 'image' then
+      request.checkerboard = false
+    end
     local view, display_err = backend.float(request)
     if state ~= captured then
       if view then

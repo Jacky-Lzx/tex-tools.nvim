@@ -225,6 +225,10 @@ in image-tools.
 
 ## Formula previews
 
+Formula floats explicitly disable the image-tools checkerboard background, so
+transparent formula pixels blend with the editor. Image previews inherit the
+image-tools background setting.
+
 tex-tools detects LaTeX formulas with the same Tree-sitter semantics as its
 editing commands, compiles them to transparent PNGs and displays them through
 the public `image_tools.float()` API. Install image-tools.nvim with `float()`
