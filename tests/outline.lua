@@ -6,6 +6,33 @@ return function(h)
       return entry.title
     end, snapshot.entries)
   end
+  test('LSP Tools sidebar filters the available LaTeX symbols by mode', function()
+    local filters = require('lsp-tools.outline.filters.tex')
+    local kind = vim.lsp.protocol.SymbolKind
+    local function symbol(symbol_kind, detail)
+      return { kind = symbol_kind, detail = detail }
+    end
+
+    local heading = symbol(kind.Namespace, [[\subsubsection*]])
+    local paragraph = symbol(kind.Namespace, 'paragraph')
+    local unlabelled_heading = symbol(kind.Namespace, '')
+    local frame = symbol(kind.Object, 'frame')
+    local list = symbol(kind.Array, 'enumerate')
+    local item = symbol(kind.EnumMember, 'item')
+    local macro = symbol(kind.Function, 'newcommand')
+    eq('compact', filters.default_mode)
+    eq(true, filters.compact(heading))
+    eq(true, filters.compact(unlabelled_heading))
+    eq(false, filters.compact(paragraph))
+    eq(true, filters.compact(frame))
+    eq(false, filters.compact(list))
+    eq(true, filters.sections(paragraph))
+    eq(false, filters.sections(frame))
+    eq(true, filters.structure(frame))
+    eq(true, filters.structure(list))
+    eq(true, filters.structure(item))
+    eq(false, filters.structure(macro))
+  end)
   test('outline shows levels, short titles, stars and current section without texlab', function()
     buffer([=[\section*[Short]{Long}
 body

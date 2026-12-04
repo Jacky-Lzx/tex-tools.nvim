@@ -348,6 +348,20 @@ order. No local TeX parsing or include resolution is used for this outline.
 Titles/ranges follow the server. Limits: 256 file visits, 32 nested includes;
 cyclic or failed includes warn. A selected texquill client is required.
 
+LSP Tools sidebar ~
+
+When tex-tools is on the runtime path, a version of lsp-tools.nvim with
+filetype filter support discovers these modes for `tex` buffers:
+
+  `compact` (automatic default)  Headings through `\subsubsection` and frames.
+  `sections`                    Headings through `\subparagraph`.
+  `structure`                   Headings, frames, supported environments,
+                                lists, and list items.
+
+The sidebar filters the attached LSP server's document symbols. The available
+entries depend on the symbols and details that server reports. Select `all`
+in lsp-tools to include every reported symbol.
+
 ==============================================================================
 BUILD, LOGS AND CLEANUP                                      *tex-tools-build*
 
