@@ -30,16 +30,28 @@ end
 
 return {
   default_mode = 'compact',
-  compact = function(node)
-    return is_heading(node, true) or node.kind == kind.Object and node.detail == 'frame'
-  end,
-  sections = function(node)
-    return is_heading(node)
-  end,
-  structure = function(node)
-    return is_heading(node)
-      or node.kind == kind.Object and environments[node.detail] == true
-      or node.kind == kind.Array and lists[node.detail] == true
-      or node.kind == kind.EnumMember and node.detail == 'item'
-  end,
+  breadcrumbs_default_mode = 'sections',
+  modes = {
+    compact = {
+      label = 'Compact',
+      include = function(node)
+        return is_heading(node, true) or node.kind == kind.Object and node.detail == 'frame'
+      end,
+    },
+    sections = {
+      label = 'Sections',
+      include = function(node)
+        return is_heading(node)
+      end,
+    },
+    structure = {
+      label = 'Structure',
+      include = function(node)
+        return is_heading(node)
+          or node.kind == kind.Object and environments[node.detail] == true
+          or node.kind == kind.Array and lists[node.detail] == true
+          or node.kind == kind.EnumMember and node.detail == 'item'
+      end,
+    },
+  },
 }

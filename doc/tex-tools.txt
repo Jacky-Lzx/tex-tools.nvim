@@ -351,7 +351,7 @@ cyclic or failed includes warn. A selected texquill client is required.
 LSP Tools sidebar ~
 
 When tex-tools is on the runtime path, a version of lsp-tools.nvim with
-filetype filter support discovers these modes for `tex` buffers:
+named filetype modes discovers these views for `tex` buffers:
 
   `compact` (automatic default)  Headings through `\subsubsection` and frames.
   `sections`                    Headings through `\subparagraph`.
@@ -360,7 +360,9 @@ filetype filter support discovers these modes for `tex` buffers:
 
 The sidebar filters the attached LSP server's document symbols. The available
 entries depend on the symbols and details that server reports. Select `all`
-in lsp-tools to include every reported symbol.
+in lsp-tools to include every reported symbol. Choose a view with
+`outline.mode`. For `breadcrumbs.mode = 'auto'`, tex-tools selects
+`sections`.
 
 ==============================================================================
 BUILD, LOGS AND CLEANUP                                      *tex-tools-build*
