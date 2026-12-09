@@ -12,6 +12,16 @@ local function action(module, method, ...)
   end
 end
 
+local function match_candidates(candidates, lead)
+  local ok, commands = pcall(require, 'base_tools.user_command')
+  if ok and commands.match_candidates then
+    return commands.match_candidates(candidates, lead)
+  end
+  return vim.tbl_filter(function(candidate)
+    return vim.startswith(candidate, lead)
+  end, candidates)
+end
+
 local function attach(bufnr)
   -- Filetype-based loaders may replay FileType after setup already attached
   -- the current buffer. Explicit setup calls start a new generation.
@@ -119,8 +129,9 @@ local function attach(bufnr)
       end,
       {
         nargs = 1,
-        complete = function()
-          return { 'inline', 'display', 'equation', 'equation*', 'align', 'align*', 'gather', 'gather*' }
+        complete = function(lead)
+          local candidates = { 'inline', 'display', 'equation', 'equation*', 'align', 'align*', 'gather', 'gather*' }
+          return match_candidates(candidates, lead)
         end,
         desc = 'Convert the surrounding formula or math environment',
       },
@@ -149,8 +160,9 @@ local function attach(bufnr)
       end,
       {
         nargs = '?',
-        complete = function()
-          return { 'skim', 'zathura', 'pagewing' }
+        complete = function(lead)
+          local candidates = { 'skim', 'zathura', 'pagewing' }
+          return match_candidates(candidates, lead)
         end,
         desc = 'Show the native inverse-search callback',
       },
@@ -346,8 +358,9 @@ local function attach(bufnr)
       end,
       {
         nargs = '?',
-        complete = function()
-          return { 'on', 'off', 'toggle' }
+        complete = function(lead)
+          local candidates = { 'on', 'off', 'toggle' }
+          return match_candidates(candidates, lead)
         end,
         desc = 'Enable, disable or toggle texlab build on save',
       },
