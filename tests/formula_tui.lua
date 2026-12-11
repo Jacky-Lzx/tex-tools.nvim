@@ -117,7 +117,10 @@ local function poll()
     elseif step == 7 and win and info.kind == 'image' then
       assert(not image.status().window, 'image-tools still owns LaTeX image selection')
       local expected_uploads = image.configuration().checkerboard and 3 or 2
-      assert(image.status().terminal_cache.uploads == expected_uploads, 'Image reference did not apply its background policy')
+      assert(
+        image.status().terminal_cache.uploads == expected_uploads,
+        'Image reference did not apply its background policy'
+      )
       image.close()
       tex.close_formula_preview()
       if configured then
@@ -130,7 +133,13 @@ local function poll()
         image.close()
         tex.close_formula_preview()
       end
-      local result = { math = true, lifecycle = true, shared = true, checkerboard = image.configuration().checkerboard, cache = image.status().terminal_cache }
+      local result = {
+        math = true,
+        lifecycle = true,
+        shared = true,
+        checkerboard = image.configuration().checkerboard,
+        cache = image.status().terminal_cache,
+      }
       vim.fn.writefile({ vim.json.encode(result) }, temporary .. '/result.json')
       vim.cmd('qa!')
       return

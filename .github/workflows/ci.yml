@@ -32,6 +32,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install formula rendering tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-fonts-recommended dvipng
       - name: Build upstream LaTeX parser for tests
         run: |
           npm install --global tree-sitter-cli@0.25.10

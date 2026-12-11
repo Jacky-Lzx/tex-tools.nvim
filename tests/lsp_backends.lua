@@ -23,7 +23,7 @@ return function(h)
   local function fixture(options)
     local bufnr = h.buffer('\\documentclass{article}\n\\begin{document}中文 text\\end{document}')
     next_id = next_id + 1
-    local path = '/private/tmp/tex-tools-backend-' .. next_id .. '.tex'
+    local path = vim.fn.tempname() .. '.tex'
     vim.api.nvim_buf_set_name(bufnr, path)
     vim.bo.modified = false
     local calls = {}
