@@ -804,8 +804,8 @@ end
 function M.setup(opts)
   assert(opts == nil or type(opts) == 'table', 'tex-tools.nvim: setup expects a table')
   opts = vim.deepcopy(opts or {})
-  if vim.fn.has('nvim-0.11') == 0 then
-    error('tex-tools.nvim requires Neovim 0.11 or newer')
+  if vim.fn.has('nvim-0.13.0') == 0 then
+    error('tex-tools.nvim requires Neovim 0.13.0 or newer')
   end
   require('tex-tools.config').setup(opts)
   if require('tex-tools.config').options.build.lsp or package.loaded['tex-tools.lsp.command_build'] then

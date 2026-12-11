@@ -2,8 +2,8 @@ local M = {}
 
 function M.check()
   vim.health.start('tex-tools.nvim')
-  if vim.fn.has('nvim-0.11') == 0 then
-    vim.health.error('Neovim 0.11+ is required', { 'Upgrade Neovim' })
+  if vim.fn.has('nvim-0.13.0') == 0 then
+    vim.health.error('Neovim 0.13.0+ is required', { 'Upgrade Neovim' })
     return
   end
   local issues = {}

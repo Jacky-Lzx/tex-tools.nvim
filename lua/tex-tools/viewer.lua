@@ -186,8 +186,8 @@ function M.view()
   local viewer = M.detect(client)
   if viewer.method == 'pagewing' then
     return require('tex-tools.viewer.pagewing').show(viewer, client, {
-      pdfUri = vim.uri_from_fname(info.pdf_file),
-      rootUri = vim.uri_from_fname(info.main_file),
+      pdfUri = vim.uri.from_fname(info.pdf_file),
+      rootUri = vim.uri.from_fname(info.main_file),
     })
   end
   local argv = { viewer.executable }
@@ -215,7 +215,7 @@ function M.show_location(client, result, position)
   if not location or type(result.pdfUri) ~= 'string' then
     return false, 'No PDF location returned by the SyncTeX server'
   end
-  local pdf = vim.uri_to_fname(result.pdfUri)
+  local pdf = vim.uri.to_fname(result.pdfUri)
   local viewer = M.detect(client)
   if viewer.method == 'pagewing' then
     return require('tex-tools.viewer.pagewing').show(viewer, client, result, location, position)

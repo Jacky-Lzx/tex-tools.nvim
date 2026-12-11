@@ -43,7 +43,7 @@ function M.clean(full)
     local ok, result = lsp.execute(
       client,
       full and 'texlab.cleanArtifacts' or 'texlab.cleanAuxiliary',
-      { { uri = vim.uri_from_fname(project.main_file) } },
+      { { uri = vim.uri.from_fname(project.main_file) } },
       function(error)
         state.cleaning = nil
         vim.notify(

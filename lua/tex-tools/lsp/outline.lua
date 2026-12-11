@@ -11,7 +11,7 @@ function M.entries(opts)
     return nil, err
   end
   local adapter = require('tex-tools.lsp.texquill')
-  local uri = vim.uri_from_bufnr(bufnr)
+  local uri = vim.uri.from_buf(bufnr)
   local root = uri
   if opts.project then
     local status
@@ -21,7 +21,7 @@ function M.entries(opts)
     end
     root = status.rootUri
   end
-  local result = { entries = {}, warnings = {}, root = vim.uri_to_fname(root), project = opts.project or false }
+  local result = { entries = {}, warnings = {}, root = vim.uri.to_fname(root), project = opts.project or false }
   local active, visits = {}, 0
   local current, cursor = nil, opts.pos
   if not cursor and bufnr == vim.api.nvim_get_current_buf() then
@@ -30,7 +30,7 @@ function M.entries(opts)
   end
   local function visit(target, depth)
     if active[target] then
-      result.warnings[#result.warnings + 1] = 'Cyclic include skipped: ' .. vim.uri_to_fname(target)
+      result.warnings[#result.warnings + 1] = 'Cyclic include skipped: ' .. vim.uri.to_fname(target)
       return true
     end
     visits = visits + 1
@@ -59,7 +59,7 @@ function M.entries(opts)
             kind = name,
             title = symbol.name,
             starred = (symbol.detail or ''):sub(-1) == '*',
-            path = vim.uri_to_fname(target),
+            path = vim.uri.to_fname(target),
             bufnr = target == uri and bufnr or nil,
           }
         end

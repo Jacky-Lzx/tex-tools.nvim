@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        neovim: [v0.11.5, stable]
+        neovim: [v0.13.0, stable]
     steps:
       - uses: actions/checkout@v4
       - uses: rhysd/action-setup-vim@v1

@@ -65,11 +65,11 @@ function M.build(bufnr, automatic)
       return false, tostring(message)
     end
   end
-  local generation = manager.begin(client, vim.uri_from_bufnr(bufnr))
+  local generation = manager.begin(client, vim.uri.from_buf(bufnr))
   local current_epoch = epoch
   local accepted, request_id = client:request('workspace/executeCommand', {
     command = 'latex.build',
-    arguments = { vim.uri_from_bufnr(bufnr) },
+    arguments = { vim.uri.from_buf(bufnr) },
   }, function(error, result)
     if current_epoch ~= epoch then
       return
@@ -114,7 +114,7 @@ function M.project_info(info, bufnr)
     return info
   end
   local state = require('tex-tools.build').state(client)
-  local target = state.uri and vim.uri_to_fname(state.uri)
+  local target = state.uri and vim.uri.to_fname(state.uri)
   if not target or (target ~= info.main_file and vim.uv.fs_realpath(target) ~= vim.uv.fs_realpath(info.main_file)) then
     return info
   end

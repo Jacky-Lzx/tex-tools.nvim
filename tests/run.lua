@@ -6,6 +6,9 @@ vim.opt.hidden = true
 vim.opt.showmode = false
 vim.g.maplocalleader = ','
 
+-- Initialize native diagnostics before tests replace the LSP client registry.
+require('vim.lsp.diagnostic')
+
 local parser_path = vim.env.TEX_TOOLS_TEST_PARSER
 local parser_ok, parser_err = pcall(vim.treesitter.language.add, 'latex', parser_path and { path = parser_path } or {})
 if not parser_ok then

@@ -72,14 +72,14 @@ local function request(action, method)
       end
       modified = true
     end
-    generation = manager.begin(client, vim.uri_from_fname(target))
+    generation = manager.begin(client, vim.uri.from_fname(target))
     -- didSave already triggers a build when onSave is enabled. Sending a
     -- second explicit request would queue a duplicate compilation in texlab.
     if modified and manager.snapshot(client).on_save then
       return true
     end
   end
-  local params = action == 'build' and { textDocument = { uri = vim.uri_from_fname(target) } }
+  local params = action == 'build' and { textDocument = { uri = vim.uri.from_fname(target) } }
     or vim.lsp.util.make_position_params(0, client.offset_encoding)
   local accepted, id = client:request(method, params, function(err, result)
     if err then

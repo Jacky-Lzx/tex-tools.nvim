@@ -73,7 +73,7 @@ function M.show(viewer, pdf, location, position)
     argv[#argv + 1] = '-g'
   end
   vim.list_extend(argv, { '-a', 'Skim', pdf })
-  local source = position and vim.uri_to_fname(position.uri) or ''
+  local source = position and vim.uri.to_fname(position.uri) or ''
   local line = position and position.position.line + 1 or 1
   return run(argv, function()
     local ok, err = run({

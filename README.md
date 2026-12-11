@@ -12,7 +12,7 @@ LaTeX structural editing, navigation and language-server build workflows.
 
 ## Requirements
 
-Neovim **0.11+**. Requires the `latex` Tree-sitter parser. Configure texlab or texquill separately for compilation and forward search. Media previews optionally use image-tools.nvim.
+Neovim **0.13.0+**. Requires the `latex` Tree-sitter parser. Configure texlab or texquill separately for compilation and forward search. Media previews optionally use image-tools.nvim.
 
 ## Installation
 

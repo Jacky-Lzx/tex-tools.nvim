@@ -16,7 +16,7 @@ local pending_forward = {}
 
 function M.forward_search()
   local bufnr = vim.api.nvim_get_current_buf()
-  local uri = vim.uri_from_bufnr(bufnr)
+  local uri = vim.uri.from_buf(bufnr)
   local err = 'SyncTeX requires a named TeX buffer'
   if vim.api.nvim_buf_get_name(bufnr) == '' or vim.api.nvim_buf_get_name(bufnr):match('^%w+://') then
     uri = nil
@@ -115,7 +115,7 @@ function M.inverse_search(page, x, y, context)
       return false
     end
     local function canonical(uri)
-      local file = vim.uri_to_fname(uri)
+      local file = vim.uri.to_fname(uri)
       return vim.uv.fs_realpath(file) or vim.fs.normalize(file)
     end
     return canonical(a) == canonical(b)
@@ -127,7 +127,7 @@ function M.inverse_search(page, x, y, context)
         context.cancelled
         or context.inverse_revision ~= revision
         or not vim.api.nvim_buf_is_loaded(context.bufnr)
-        or vim.uri_from_bufnr(context.bufnr) ~= context.source_uri
+        or vim.uri.from_buf(context.bufnr) ~= context.source_uri
         or (context.client.is_stopped and context.client:is_stopped())
       )
     then
@@ -147,23 +147,14 @@ function M.inverse_search(page, x, y, context)
     elseif type(result) == 'table' and result.locations and result.locations[1] then
       local location = result.locations[1]
       local ok, message = pcall(vim.lsp.util.show_document, location, 'utf-16', { focus = true })
-      if not ok and tostring(message):find('E348', 1, true) then
-        -- Neovim 0.12's tagstack update fails when the current buffer has no word.
-        local target = vim.uri_to_bufnr(location.uri)
-        vim.fn.bufload(target)
-        vim.api.nvim_win_set_buf(0, target)
-        local pos = location.range.start
-        local line = vim.api.nvim_buf_get_lines(target, pos.line, pos.line + 1, false)[1] or ''
-        vim.api.nvim_win_set_cursor(0, { pos.line + 1, vim.str_byteindex(line, 'utf-16', pos.character, false) })
-        vim.cmd('normal! zv')
-      elseif not ok then
+      if not ok then
         notify(tostring(message), vim.log.levels.ERROR)
       end
     else
       notify('No source location returned by SyncTeX server', vim.log.levels.WARN)
     end
   end
-  local argument = { uri = context and context.uri or vim.uri_from_bufnr(0), page = page, x = x, y = y }
+  local argument = { uri = context and context.uri or vim.uri.from_buf(0), page = page, x = x, y = y }
   if context then
     return require('tex-tools.lsp').execute(
       context.client,

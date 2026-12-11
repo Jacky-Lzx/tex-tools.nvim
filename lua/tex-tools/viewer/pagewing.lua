@@ -1,7 +1,7 @@
 local M = {}
 
 function M.show(viewer, client, result, location, source)
-  local bufnr = source and source.uri and vim.uri_to_bufnr(source.uri) or vim.api.nvim_get_current_buf()
+  local bufnr = source and source.uri and vim.uri.to_buf(source.uri) or vim.api.nvim_get_current_buf()
   if require('tex-tools.config').options.synctex.lsp then
     local err
     client, err = require('tex-tools.lsp.synctex').client(bufnr)
@@ -15,7 +15,7 @@ function M.show(viewer, client, result, location, source)
   if type(result.rootUri) ~= 'string' or type(result.pdfUri) ~= 'string' then
     return false, 'SyncTeX server did not return a root source and PDF'
   end
-  local pdf = vim.uri_to_fname(result.pdfUri)
+  local pdf = vim.uri.to_fname(result.pdfUri)
   local callback, err = require('tex-tools.viewer').callback('pagewing')
   if not callback then
     return false, err

@@ -44,9 +44,9 @@ function M.register_pdf(pdf, client, root_uri, bufnr)
   pdf_contexts[canonical(pdf)] = {
     client = client,
     uri = root_uri,
-    pdf_uri = vim.uri_from_fname(canonical(pdf)),
+    pdf_uri = vim.uri.from_fname(canonical(pdf)),
     bufnr = bufnr,
-    source_uri = vim.uri_from_bufnr(bufnr),
+    source_uri = vim.uri.from_buf(bufnr),
   }
   active = vim.uv.hrtime()
   return true
@@ -57,7 +57,7 @@ local function pdf_context(file)
   if
     not context
     or not vim.api.nvim_buf_is_loaded(context.bufnr)
-    or vim.uri_from_bufnr(context.bufnr) ~= context.source_uri
+    or vim.uri.from_buf(context.bufnr) ~= context.source_uri
     or (context.client.is_stopped and context.client:is_stopped())
     or (context.client.attached_buffers and not context.client.attached_buffers[context.bufnr])
   then
@@ -157,7 +157,7 @@ function M.restore(bufnr)
   if not M.register() then
     return
   end
-  local uri = vim.uri_from_bufnr(bufnr)
+  local uri = vim.uri.from_buf(bufnr)
   for pdf, context in pairs(pdf_contexts) do
     if context.client == client and context.source_uri == uri and pdf_context(pdf) then
       return
@@ -182,7 +182,7 @@ function M.restore(bufnr)
       or stopping
       or version ~= generation
       or not vim.api.nvim_buf_is_loaded(bufnr)
-      or vim.uri_from_bufnr(bufnr) ~= uri
+      or vim.uri.from_buf(bufnr) ~= uri
       or (client.is_stopped and client:is_stopped())
       or not vim.tbl_contains(vim.lsp.get_clients({ bufnr = bufnr, name = name }), client)
       or type(result) ~= 'table'
@@ -193,7 +193,7 @@ function M.restore(bufnr)
     then
       return
     end
-    local pdf = vim.uri_to_fname(result.pdfUri)
+    local pdf = vim.uri.to_fname(result.pdfUri)
     -- A manual forward search may have registered a newer context meanwhile.
     if not pdf_context(pdf) then
       M.register_pdf(pdf, client, result.rootUri, bufnr)
@@ -270,7 +270,7 @@ function M.score(file, expected_token)
     for _, client in ipairs(vim.lsp.get_clients({ name = 'texlab' })) do
       consider((client.config or {}).root_dir)
       for _, folder in ipairs(client.workspace_folders or {}) do
-        consider(vim.uri_to_fname(folder.uri))
+        consider(vim.uri.to_fname(folder.uri))
       end
     end
   end

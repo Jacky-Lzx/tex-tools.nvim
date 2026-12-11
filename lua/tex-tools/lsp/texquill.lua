@@ -85,7 +85,7 @@ local function document(bufnr)
   if file == '' or file:match('^%w+://') then
     return nil, 'Save this buffer to a local .tex file first'
   end
-  return vim.uri_from_bufnr(bufnr)
+  return vim.uri.from_buf(bufnr)
 end
 
 local function execute(command, argument, callback)
@@ -325,7 +325,7 @@ function M.inverse_search(page, x, y, context)
       return false
     end
     local function canonical(uri)
-      local file = vim.uri_to_fname(uri)
+      local file = vim.uri.to_fname(uri)
       return vim.uv.fs_realpath(file) or vim.fs.normalize(file)
     end
     return canonical(a) == canonical(b)
@@ -337,7 +337,7 @@ function M.inverse_search(page, x, y, context)
         context.cancelled
         or context.inverse_revision ~= revision
         or not vim.api.nvim_buf_is_loaded(context.bufnr)
-        or vim.uri_from_bufnr(context.bufnr) ~= context.source_uri
+        or vim.uri.from_buf(context.bufnr) ~= context.source_uri
         or (context.client.is_stopped and context.client:is_stopped())
       )
     then
@@ -360,7 +360,7 @@ function M.inverse_search(page, x, y, context)
       notify('No source location returned by texquill', vim.log.levels.WARN)
     end
   end
-  local argument = { uri = context and context.uri or vim.uri_from_bufnr(0), page = page, x = x, y = y }
+  local argument = { uri = context and context.uri or vim.uri.from_buf(0), page = page, x = x, y = y }
   if context then
     return require('tex-tools.lsp').execute(
       context.client,
@@ -382,7 +382,7 @@ function M.project_info(client, bufnr)
     return nil, 'texquill returned no project root'
   end
   local function path(uri)
-    return type(uri) == 'string' and vim.uri_to_fname(uri) or nil
+    return type(uri) == 'string' and vim.uri.to_fname(uri) or nil
   end
   local main, pdf, log = path(result.rootUri), path(result.pdfUri), path(result.logUri)
   local info = {

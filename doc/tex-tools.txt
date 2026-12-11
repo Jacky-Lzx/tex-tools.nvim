@@ -13,7 +13,7 @@ CONTENTS                                                           *tex-tools*
 ==============================================================================
 QUICK START                                             *tex-tools-quickstart*
 
-Requires Neovim 0.11+. Requires the latex Tree-sitter parser. Configure texlab
+Requires Neovim 0.13.0+. Requires the latex Tree-sitter parser. Configure texlab
 or texquill separately for compilation and forward search. Media previews
 optionally use image-tools.nvim.
 
@@ -41,7 +41,7 @@ example, not a dump of defaults. Detailed configuration and examples follow
 below.
 
 Structural edits, text objects, navigation, tables and optional conceal.
-Requires Neovim 0.11+ and the `latex` Tree-sitter parser. Follow links with
+Requires Neovim 0.13.0+ and the `latex` Tree-sitter parser. Follow links with
 CTRL-]; return with CTRL-T.
 
   |tex-tools-setup|              Configuration and defaults

@@ -37,7 +37,7 @@ function M.attach(client, bufnr)
     return
   end
   local state = session(client)
-  local uri = vim.uri_from_bufnr(bufnr)
+  local uri = vim.uri.from_buf(bufnr)
   if not state.enabled or state.pending[uri] or state.roots[state.roots_by_uri[uri]] then
     return
   end
